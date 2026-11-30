@@ -10,8 +10,9 @@ This repository holds **releases only**. The source code is not public.
 
 * [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`). `uvx` downloads the
   right Python by itself.
-* **Platform:** Linux x86_64 (glibc 2.39 or newer, e.g. Ubuntu 24.04). On Windows, use WSL.
-  macOS, Linux ARM64 and Windows builds are coming.
+* **Platform:** Linux x86_64 with glibc 2.34 or newer: Ubuntu 22.04+, Debian 12+, RHEL / Rocky / Alma 9+,
+  Amazon Linux 2023, Fedora 35+. On Windows, use WSL (Ubuntu 22.04 or newer).
+  Not yet: macOS, Linux ARM64, native Windows, Alpine (musl), or older Linux. Those builds are coming.
 
 ## Run
 
