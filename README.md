@@ -8,18 +8,15 @@ This repository holds **releases only**. The source code is not public.
 
 ## Requirements
 
-* [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`). `uvx` downloads the
-  right Python by itself.
-* **Platform:** Linux x86_64 with glibc 2.34 or newer: Ubuntu 22.04+, Debian 12+, RHEL / Rocky / Alma 9+,
-  Amazon Linux 2023, Fedora 35+. On Windows, use WSL (Ubuntu 22.04 or newer).
-  Coming to the same release: macOS (Apple Silicon and Intel), Windows x64 and Linux ARM64. The command below
-  doesn't change; uv picks the build for your OS and CPU, and says "no compatible distribution" where there is none
-  yet. Not planned: Alpine (musl) or older Linux.
+* [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`, or see the uv docs for
+  Windows). `uvx` downloads the right Python by itself.
+* **Platforms:** Linux x86_64 and arm64 (glibc 2.17 or newer), macOS 11+ (Apple silicon and Intel), Windows x64,
+  and WSL. uv picks the build for your OS and CPU. Not supported: Alpine (musl), Windows on ARM, 32-bit.
 
 ## Run
 
 ```bash
-COG="uvx --python 3.12 --find-links https://github.com/accionlabs/breezeai-cog-releases/releases/expanded_assets/v2026.11.2 breezeai-cog==2026.11.2"
+COG="uvx --python 3.12 --index https://accionlabs.github.io/breezeai-cog-releases/simple breezeai-cog@latest"
 
 # What the parser supports
 $COG capabilities
@@ -28,8 +25,14 @@ $COG capabilities
 $COG repo-to-json-tree --repo <repo-path> --out <output-dir> --capture-templates
 ```
 
-No git, GitHub access or compiler is needed. Always pin the version (`breezeai-cog==…`) and point
-`--find-links` at that release.
+No git, GitHub access or compiler is needed.
+
+* `@latest` runs the newest release and makes `uvx` check for a newer one each time. To pin a release, use
+  `breezeai-cog==2026.11.2` instead.
+* Use `--index` as shown, not `--find-links`: with `--index`, uv only ever takes `breezeai-cog` from this
+  repository's index, never a package of the same name from PyPI.
+* The index at <https://accionlabs.github.io/breezeai-cog-releases/simple/> lists the wheels of every release and
+  is rebuilt automatically after each one.
 
 Upload the `.ndjson.gz` in BreezeAI (Code Ontology → New Ontology → upload), or add
 `--upload --uuid <projectUuid> --baseurl <api-base>` with your API key in the `API_KEY` environment variable.
