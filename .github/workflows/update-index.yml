@@ -1,0 +1,90 @@
+# Rebuilds the package index on GitHub Pages from every published release of this repo.
+# BREEZEAI-1686.
+#
+#   https://accionlabs.github.io/breezeai-cog-releases/simple/   (PEP 503 simple index)
+#
+# Users install with  uvx --python 3.12 --index <that URL> breezeai-cog@latest ...
+# Using --index (not --find-links) makes uv take breezeai-cog only from this index, so a
+# package of the same name on PyPI can never be picked instead. Dependencies still come
+# from PyPI (verified: with a fake higher version on another index, uv still installs ours and
+# never queries the other index for breezeai-cog). Links carry each file's sha256 for tools that
+# check it; uv does not enforce index hashes by default, so integrity rests on HTTPS from GitHub.
+#
+# Runs after build-release publishes (workflow_call: releases made by the workflow token do
+# not fire release events), when someone edits or deletes a release by hand, or manually.
+name: Update package index
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  release:
+    types: [published, edited, deleted, unpublished]
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Build index from releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | @json' > releases.jsonl
+          python3 - <<'EOF'
+          import html, json, os
+          from pathlib import Path
+
+          repo = os.environ["REPO"]
+          wheels = []
+          for line in Path("releases.jsonl").read_text().splitlines():
+              r = json.loads(line) if line.strip() else None
+              if not r or r["draft"] or r["prerelease"]:
+                  continue
+              for a in r["assets"]:
+                  if a["name"].endswith(".whl") and a["name"].startswith("breezeai_cog-"):
+                      digest = a.get("digest") or ""
+                      frag = "#sha256=" + digest.split(":", 1)[1] if digest.startswith("sha256:") else ""
+                      wheels.append((a["name"], a["browser_download_url"] + frag))
+          wheels.sort(reverse=True)
+          if not wheels:
+              raise SystemExit("no wheels found in published releases")
+
+          def page(title, body):
+              return (f"<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>{html.escape(title)}</title></head>"
+                      f"<body>\n<h1>{html.escape(title)}</h1>\n{body}\n</body></html>\n")
+
+          links = "\n".join(f'<a href="{html.escape(u)}">{html.escape(n)}</a><br>' for n, u in wheels)
+          site = Path("site")
+          (site / "simple" / "breezeai-cog").mkdir(parents=True)
+          (site / ".nojekyll").write_text("")
+          (site / "simple" / "index.html").write_text(page("Simple index", '<a href="breezeai-cog/">breezeai-cog</a>'))
+          (site / "simple" / "breezeai-cog" / "index.html").write_text(page("Links for breezeai-cog", links))
+          url = f"https://{repo.split('/')[0]}.github.io/{repo.split('/')[1]}/simple/"
+          (site / "index.html").write_text(page("breezeai-cog", (
+              f"<p>Compiled builds of the BreezeAI code ontology parser. Install and run with "
+              f"<a href=\"https://docs.astral.sh/uv/\">uv</a>:</p>\n"
+              f"<pre>uvx --python 3.12 --index {html.escape(url)} breezeai-cog@latest capabilities</pre>\n"
+              f"<p>Releases: <a href=\"https://github.com/{html.escape(repo)}/releases\">github.com/{html.escape(repo)}/releases</a></p>\n"
+              f"<h2>Files</h2>\n{links}")))
+          print(f"{len(wheels)} wheels indexed")
+          EOF
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

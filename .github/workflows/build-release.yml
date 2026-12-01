@@ -158,10 +158,18 @@ jobs:
           Compiled breezeai-cog $VERSION for Linux (x86_64, arm64), macOS (Apple silicon, Intel) and Windows x64. Python 3.12; uv picks the right wheel.
 
           \`\`\`bash
-          uvx --python 3.12 --find-links https://github.com/$REPO/releases/expanded_assets/$TAG breezeai-cog==$VERSION capabilities
+          uvx --python 3.12 --index https://accionlabs.github.io/breezeai-cog-releases/simple breezeai-cog==$VERSION capabilities
           \`\`\`
 
           Verify downloads against \`SHA256SUMS\`.
           EOF
             gh release create "$TAG" dist/* --repo "$REPO" --target main --title "breezeai-cog $VERSION" --notes-file notes.md
           fi
+
+  index:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/update-index.yml
