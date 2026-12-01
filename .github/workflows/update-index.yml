@@ -1,5 +1,4 @@
 # Rebuilds the package index on GitHub Pages from every published release of this repo.
-# BREEZEAI-1686.
 #
 #   https://accionlabs.github.io/breezeai-cog-releases/simple/   (PEP 503 simple index)
 #
