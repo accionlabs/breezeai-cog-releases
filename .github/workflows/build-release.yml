@@ -44,7 +44,8 @@ jobs:
   resolve:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: {}
+    permissions:
+      contents: read
     env:
       VERSION: ${{ inputs.version }}
       SOURCE_REF: ${{ inputs.source_ref }}
@@ -57,14 +58,20 @@ jobs:
       - name: Check inputs and secret
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.COG_SOURCE_DEPLOY_KEY != '' }}
         run: |
           [[ "$VERSION" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+$ ]] || { echo "::error::version must look like 2026.12.1"; exit 1; }
           [[ "$SOURCE_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::source_ref has unexpected characters"; exit 1; }
           [[ "$TOOLING_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::tooling_ref has unexpected characters"; exit 1; }
           [ "$HAS_KEY" = "true" ] || { echo "::error::secret COG_SOURCE_DEPLOY_KEY is not set"; exit 1; }
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$REPO/git/ref/tags/v$VERSION")
-          [ "$code" = "404" ] || { echo "::error::v$VERSION already exists (HTTP $code). Versions are never overwritten; pick a new one."; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$REPO/git/ref/tags/v$VERSION")
+          case "$code" in
+            404) ;;
+            200) echo "::error::v$VERSION already exists. Versions are never overwritten; pick a new one."; exit 1 ;;
+            *) echo "::error::could not check whether v$VERSION exists (HTTP $code)"; exit 1 ;;
+          esac
 
       - name: Look up commits (history only, no files)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
