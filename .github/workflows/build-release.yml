@@ -28,7 +28,7 @@ on:
         default: main
       tooling_ref:
         description: breezeai-cog ref holding .github/release/build_compiled.py
-        default: ci/BREEZEAI-1686-compiled-wheels
+        default: main
       publish:
         description: Publish the release (off = build and test only)
         type: boolean
